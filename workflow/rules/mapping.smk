@@ -249,7 +249,7 @@ rule extract_bam_single:
     resources:
         io_heavy=1,
     shell:
-        "(samtools view -u -f1 {input} |"
+        "(samtools view -u {input} |"
         " samtools collate -f -u -O - |"
         " samtools fastq -0 /dev/null -o {output.fq}) 2> {log}"
 
@@ -267,6 +267,6 @@ rule extract_bam_paired:
     resources:
         io_heavy=1,
     shell:
-        "(samtools view -u -F1 {input} |"
+        "(samtools view -u {input} |"
         " samtools collate -f -u -O - |"
         " samtools fastq -0 /dev/null -s /dev/null -1 {output.fq1} -2 {output.fq2}) 2> {log}"
