@@ -235,3 +235,38 @@ rule apply_bqsr:
         java_opts="",  # optional
     wrapper:
         "v2.3.2/bio/gatk/applybqsr"
+
+
+rule extract_bam_single:
+    input:
+        bam=get_extract_bam_input,
+    output:
+        fq=temp("results/extracted/{sample}/{unit}_single.fastq.gz"),
+    log:
+        "logs/unmap/{sample}/{unit}.log",
+    conda:
+        "../envs/samtools.yaml"
+    resources:
+        io_heavy=1,
+    shell:
+        "(samtools view -u -f1 {input} |"
+        " samtools collate -f -u -O - |"
+        " samtools fastq -0 /dev/null -o {output.fq}) 2> {log}"
+
+
+rule extract_bam_paired:
+    input:
+        bam=get_extract_bam_input,
+    output:
+        fq1=temp("results/extracted/{sample}/{unit}_R1.fastq.gz"),
+        fq2=temp("results/extracted/{sample}/{unit}_R2.fastq.gz"),
+    log:
+        "logs/extract/{sample}/{unit}.log",
+    conda:
+        "../envs/samtools.yaml"
+    resources:
+        io_heavy=1,
+    shell:
+        "(samtools view -u -F1 {input} |"
+        " samtools collate -f -u -O - |"
+        " samtools fastq -0 /dev/null -s /dev/null -1 {output.fq1} -2 {output.fq2}) 2> {log}"

@@ -407,14 +407,8 @@ def get_sra_reads(sample, unit, fq):
     return expand("sra/{accession}_{read}.fastq.gz", accession=accession, read=fq)
 
 
-def get_raw_reads(sample, unit, fq):
-    pattern = units.loc[sample].loc[unit, fq]
-
-    if pd.isna(pattern):
-        assert fq.startswith("fq")
-        fq = fq[len("fq") :]
-        return get_sra_reads(sample, unit, fq)
-
+def get_sample_unit_files(sample, unit, column):
+    pattern = units.loc[sample].loc[unit, column]
     if type(pattern) is not str and len(pattern) > 1:
         raise ValueError(
             f"Multiple units.tsv entries found for sample '{sample}' and "
@@ -426,7 +420,7 @@ def get_raw_reads(sample, unit, fq):
         )
 
     if "*" in pattern:
-        files = sorted(glob.glob(units.loc[sample].loc[unit, fq]))
+        files = sorted(glob.glob(units.loc[sample].loc[unit, column]))
         if not files:
             raise ValueError(
                 "No raw fastq files found for unit pattern {} (sample {}). "
@@ -435,6 +429,51 @@ def get_raw_reads(sample, unit, fq):
     else:
         files = [pattern]
     return files
+
+
+def get_raw_reads(sample, unit, fq):
+    pattern = units.loc[sample].loc[unit, fq]
+
+    if pd.isna(pattern):
+        assert fq.startswith("fq")
+        fq = fq[len("fq") :]
+        return get_sra_reads(sample, unit, fq)
+
+    return get_sample_unit_files(sample, unit, fq)
+
+
+def get_extract_bam_input(wildcards):
+    single_pattern = units.loc[wildcards.sample].loc[wildcards.unit, "bam"]
+    paired_pattern = units.loc[wildcards.sample].loc[wildcards.unit, "pe_bam"]
+    if single_pattern.notna() and paired_pattern.notna():
+        raise ValueError(
+            "Found unpaired and paired-end input BAM files for unit {} (sample {}). "
+            "These options are mutually exclusive.".format(unit, sample)
+        )
+    column = "bam" if single_pattern.notna() else "pe_bam"
+    return get_sample_unit_files(sample, unit, column)
+
+
+def get_raw_or_extracted_reads(sample, unit, read):
+    is_single_bam = units.loc[sample].loc[unit, "bam"].notna()
+    is_paired_bam = units.loc[sample].loc[unit, "pe_bam"].notna()
+    is_fastq = units.loc[sample].loc[unit, fq].notna()
+    if is_single_bam or is_paired_bam:
+        if is_fastq:
+            raise ValueError(
+                "Found both input FASTQ and BAM files for unit {} (sample {}). "
+                "These options are mutually exclusive.".format(unit, sample)
+            )
+        elif is_single_bam and fq != "single":
+            raise ValueError(
+                "References mate-pairs for unit {} (sample {}) but only unpaired "
+                "BAM input is provided.".format(unit, sample)
+            )
+        else:
+            return f"results/extracted/{sample}/{unit}_{read}.fastq.gz"
+    else:
+        fq = "fq1" if read == "R1" or read == "single" else "fq2"
+        return get_raw_reads(sample, unit, fq)
 
 
 def get_fastp_pipe_input(wildcards):
@@ -1337,11 +1376,10 @@ def get_trimmed_fastqs(wc):
             read=wc.read,
         )
     else:
-        fq = "fq1" if wc.read == "R1" or wc.read == "single" else "fq2"
         return [
             read
             for unit in units.loc[wc.sample, "unit_name"]
-            for read in get_raw_reads(wc.sample, unit, fq)
+            for read in get_raw_or_extracted_reads(wc.sample, unit, wc.read)
         ]
 
 
