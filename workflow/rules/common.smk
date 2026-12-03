@@ -445,32 +445,32 @@ def get_raw_reads(sample, unit, fq):
 def get_extract_bam_input(wildcards):
     single_pattern = units.loc[wildcards.sample].loc[wildcards.unit, "bam"]
     paired_pattern = units.loc[wildcards.sample].loc[wildcards.unit, "pe_bam"]
-    if single_pattern.notna() and paired_pattern.notna():
+    if pd.notna(single_pattern) and pd.notna(paired_pattern):
         raise ValueError(
             "Found unpaired and paired-end input BAM files for unit {} (sample {}). "
             "These options are mutually exclusive.".format(unit, sample)
         )
-    column = "bam" if single_pattern.notna() else "pe_bam"
-    return get_sample_unit_files(sample, unit, column)
+    column = "bam" if pd.notna(single_pattern) else "pe_bam"
+    return get_sample_unit_files(wildcards.sample, wildcards.unit, column)
 
 
 def get_raw_or_extracted_reads(sample, unit, read):
-    is_single_bam = units.loc[sample].loc[unit, "bam"].notna()
-    is_paired_bam = units.loc[sample].loc[unit, "pe_bam"].notna()
-    is_fastq = units.loc[sample].loc[unit, fq].notna()
+    is_single_bam = pd.notna(units.loc[sample].loc[unit, "bam"])
+    is_paired_bam = pd.notna(units.loc[sample].loc[unit, "pe_bam"])
+    is_fastq = units.loc[sample].loc[unit, ["fq1", "fq2", "sra"]].notna().any()
     if is_single_bam or is_paired_bam:
         if is_fastq:
             raise ValueError(
                 "Found both input FASTQ and BAM files for unit {} (sample {}). "
                 "These options are mutually exclusive.".format(unit, sample)
             )
-        elif is_single_bam and fq != "single":
+        elif is_single_bam and read != "single":
             raise ValueError(
                 "References mate-pairs for unit {} (sample {}) but only unpaired "
                 "BAM input is provided.".format(unit, sample)
             )
         else:
-            return f"results/extracted/{sample}/{unit}_{read}.fastq.gz"
+            return [f"results/extracted/{sample}/{unit}_{read}.fastq.gz"]
     else:
         fq = "fq1" if read == "R1" or read == "single" else "fq2"
         return get_raw_reads(sample, unit, fq)
@@ -561,7 +561,8 @@ def is_paired_end(sample):
     sample_units = units.loc[sample]
     fq2_null = sample_units["fq2"].isnull()
     sra_null = sample_units["sra"].isnull()
-    paired = ~fq2_null | ~sra_null
+    pe_bam_null = sample_units["pe_bam"].isnull()
+    paired = ~fq2_null | ~sra_null | ~pe_bam_null
     all_paired = paired.all()
     all_single = (~paired).all()
     assert (
