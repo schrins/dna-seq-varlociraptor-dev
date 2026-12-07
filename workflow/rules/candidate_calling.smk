@@ -92,7 +92,7 @@ rule external_calls:
     log:
         "logs/external_calls/{group}.log"
     shell:
-        "ln -s {input} {output}"
+        "mkdir -p $(dirname {output}) && cp {input} {output}"
 
 
 rule filter_offtarget_variants:
