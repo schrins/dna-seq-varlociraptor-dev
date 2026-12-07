@@ -88,7 +88,7 @@ rule external_calls:
     input:
         get_external_calls_input,
     output:
-        "result/candidate-calls/external_calls/{group}/{group}.bcf"
+        "results/candidate-calls/external_calls/{group}/{group}.bcf",
     log:
         "logs/external_calls/{group}.log"
     shell:
