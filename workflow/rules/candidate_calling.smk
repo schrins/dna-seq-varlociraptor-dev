@@ -84,6 +84,16 @@ rule fix_delly_calls:
         bcftools view -e 'INFO/SVTYPE="BND"' {input} -Ob >{output} 2>{log}
         """
 
+rule external_calls:
+    input:
+        lookup(dpath="calling/external_calls/path"),
+    output:
+        "result/candidate-calls/external_calls/{group}/{group}.bcf"
+    log:
+        "logs/external_calls/{group}.log"
+    shell:
+        "ln -s {input} {output}"
+
 
 rule filter_offtarget_variants:
     input:

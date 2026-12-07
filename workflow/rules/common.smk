@@ -1284,6 +1284,12 @@ variant_caller = list(
                 and samples["calling"].str.contains("variants").any()
                 else None
             ),
+            (
+                "external_calls"
+                if is_activated("calling/external_calls")
+                and samples["calling"].str.contains("variants").any()
+                else None
+            ),
         ],
     )
 )
