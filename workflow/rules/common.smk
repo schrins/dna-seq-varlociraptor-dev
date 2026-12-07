@@ -1127,6 +1127,11 @@ def get_fdr_control_params(wildcards):
     }
 
 
+def get_external_calls_input(wildcards):
+    path = config["calling/external_calls/path"]
+    return path.format(group=wildcards.group)
+
+
 def get_fixed_candidate_calls(ext="bcf"):
     def inner(wildcards, ext=ext):
         if wildcards.caller == "delly":

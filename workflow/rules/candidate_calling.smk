@@ -86,7 +86,7 @@ rule fix_delly_calls:
 
 rule external_calls:
     input:
-        lookup(dpath="calling/external_calls/path"),
+        get_external_calls_input,
     output:
         "result/candidate-calls/external_calls/{group}/{group}.bcf"
     log:
