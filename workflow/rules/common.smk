@@ -443,19 +443,19 @@ def get_raw_reads(sample, unit, fq):
 
 
 def get_extract_bam_input(wildcards):
-    single_pattern = units.loc[wildcards.sample].loc[wildcards.unit, "bam"]
+    single_pattern = units.loc[wildcards.sample].loc[wildcards.unit, "se_bam"]
     paired_pattern = units.loc[wildcards.sample].loc[wildcards.unit, "pe_bam"]
     if pd.notna(single_pattern) and pd.notna(paired_pattern):
         raise ValueError(
             "Found unpaired and paired-end input BAM files for unit {} (sample {}). "
             "These options are mutually exclusive.".format(unit, sample)
         )
-    column = "bam" if pd.notna(single_pattern) else "pe_bam"
+    column = "se_bam" if pd.notna(single_pattern) else "pe_bam"
     return get_sample_unit_files(wildcards.sample, wildcards.unit, column)
 
 
 def get_raw_or_extracted_reads(sample, unit, read):
-    is_single_bam = pd.notna(units.loc[sample].loc[unit, "bam"])
+    is_single_bam = pd.notna(units.loc[sample].loc[unit, "se_bam"])
     is_paired_bam = pd.notna(units.loc[sample].loc[unit, "pe_bam"])
     is_fastq = units.loc[sample].loc[unit, ["fq1", "fq2", "sra"]].notna().any()
     if is_single_bam or is_paired_bam:
