@@ -470,9 +470,10 @@ def get_raw_or_extracted_reads(sample, unit, read):
                 "BAM input is provided.".format(unit, sample)
             )
         else:
+            read = "R1" if read in ["R1", "fq1"] else "R2"
             return [f"results/extracted/{sample}/{unit}_{read}.fastq.gz"]
     else:
-        fq = "fq1" if read == "R1" or read == "single" else "fq2"
+        fq = "fq1" if read in ["R1", "fq1", "single"] else "fq2"
         return get_raw_reads(sample, unit, fq)
 
 
@@ -481,7 +482,7 @@ def get_fastp_pipe_input(wildcards):
 
 
 def get_fastqc_input(wildcards):
-    return get_raw_reads(wildcards.sample, wildcards.unit, wildcards.fq)[0]
+    return get_raw_or_extracted_reads(wildcards.sample, wildcards.unit, wildcards.fq)[0]
 
 
 def get_ganon_reads_input(wildcards):
@@ -1891,8 +1892,8 @@ def get_datavzrd_report_subcategory(wildcards):
 def get_multiqc_input(wildcards):
     group_samples = get_group_samples(wildcards.group)
     sample_units = units.loc[group_samples]
-    sra_units = pd.isna(sample_units["fq1"])
-    paired_end_units = sra_units | ~pd.isna(sample_units["fq2"])
+    sra_units = pd.isna(sample_units["fq1"]) & pd.isna(sample_units["se_bam"]) & pd.isna(sample_units["pe_bam"])
+    paired_end_units = sra_units | ~pd.isna(sample_units["fq2"]) | ~pd.isna(sample_units["pe_bam"])
 
     # fastqc
     pattern = "results/qc/fastqc/{unit.sample_name}/{unit.unit_name}.{fq}_fastqc.zip"
